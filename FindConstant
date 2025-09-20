@@ -1,0 +1,81 @@
+import java.io.*;
+import java.math.BigInteger;
+import java.util.*;
+import java.util.regex.*;
+
+public class Main {
+
+    public static void main(String[] args) {
+        
+        String filePath = "C:\\Users\\Pragati\\Downloads\\HArish\\test2.json";  // replace with your actual JSON file path
+
+        StringBuilder jsonBuilder = new StringBuilder();
+        try (BufferedReader br = new BufferedReader(new FileReader(filePath))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                jsonBuilder.append(line);
+            }
+        } catch (IOException e) {
+            System.out.println("Error reading JSON file: " + e.getMessage());
+            return;
+        }
+
+        String input = jsonBuilder.toString();
+
+        
+        int n = 0, k = 0;
+        Matcher keys = Pattern.compile("\"n\"\\s*:\\s*(\\d+).*?\"k\"\\s*:\\s*(\\d+)", Pattern.DOTALL).matcher(input);
+        if (keys.find()) {
+            n = Integer.parseInt(keys.group(1));
+            k = Integer.parseInt(keys.group(2));
+        }
+
+        
+        Pattern p = Pattern.compile("\"(\\d+)\":\\s*\\{\\s*\"base\":\\s*\"(\\d+)\",\\s*\"value\":\\s*\"([0-9a-zA-Z]+)\"\\s*}");
+        Matcher m = p.matcher(input);
+
+        List<Integer> xs = new ArrayList<>();
+        List<BigInteger> ys = new ArrayList<>();
+
+        while (m.find()) {
+            int x = Integer.parseInt(m.group(1));
+            int base = Integer.parseInt(m.group(2));
+            String value = m.group(3);
+
+            BigInteger y = new BigInteger(value, base);
+            xs.add(x);
+            ys.add(y);
+        }
+
+        
+        BigInteger secret = lagrangeInterpolation(xs, ys, k);
+
+       
+        System.out.println(secret);
+    }
+
+    
+    private static BigInteger lagrangeInterpolation(List<Integer> xs, List<BigInteger> ys, int k) {
+        BigInteger result = BigInteger.ZERO;
+
+        for (int i = 0; i < k; i++) {
+            BigInteger xi = BigInteger.valueOf(xs.get(i));
+            BigInteger yi = ys.get(i);
+
+            BigInteger num = BigInteger.ONE;
+            BigInteger den = BigInteger.ONE;
+
+            for (int j = 0; j < k; j++) {
+                if (i == j) continue;
+                BigInteger xj = BigInteger.valueOf(xs.get(j));
+                num = num.multiply(xj.negate());        // -xj
+                den = den.multiply(xi.subtract(xj));    // (xi - xj)
+            }
+
+            BigInteger term = yi.multiply(num).divide(den);
+            result = result.add(term);
+        }
+
+        return result;
+    }
+}
